@@ -16,6 +16,7 @@ export class Table {
     this.createTable();
     this.createWalls();
     this.createLaunchLane();
+    this.createDrainArea();
     this.createDecorations();
   }
 
@@ -55,16 +56,16 @@ export class Table {
     const walls = [
       // 左墙
       [this.wallThickness, this.wallHeight, this.length, -this.width / 2, this.wallHeight / 2, 0, 0],
-      // 右墙（发球道左侧）
-      [this.wallThickness, this.wallHeight, this.length - 2, this.width / 2 - 0.8, this.wallHeight / 2, -1, 0],
+      // 右墙（发球道左侧 - 缩短以打开发球道出口）
+      [this.wallThickness, this.wallHeight, this.length - 5.5, this.width / 2 - 0.8, this.wallHeight / 2, -0.25, 0],
       // 右墙（发球道右侧）
       [this.wallThickness, this.wallHeight, this.length, this.width / 2, this.wallHeight / 2, 0, 0],
       // 上墙
       [this.width, this.wallHeight, this.wallThickness, 0, this.wallHeight / 2, -this.length / 2, 0],
-      // 下方斜墙左
-      [2.5, this.wallHeight, this.wallThickness, -1.5, this.wallHeight / 2, this.length / 2 - 1, Math.PI / 6],
-      // 下方斜墙右
-      [2, this.wallHeight, this.wallThickness, 1.2, this.wallHeight / 2, this.length / 2 - 1, -Math.PI / 6],
+      // 下方斜墙左 - 形成漏斗引导球到排水孔
+      [3.2, this.wallHeight, this.wallThickness, -1.9, this.wallHeight / 2, this.length / 2 - 1.1, Math.PI / 4],
+      // 下方斜墙右 - 形成漏斗引导球到排水孔
+      [3.2, this.wallHeight, this.wallThickness, 1.9, this.wallHeight / 2, this.length / 2 - 1.1, -Math.PI / 4],
     ];
 
     walls.forEach(([w, h, d, x, y, z, rotY]) => {
@@ -115,6 +116,61 @@ export class Table {
     const springMesh = new THREE.Mesh(springGeometry, springMaterial);
     springMesh.position.set(2.5, 0.1, 4.5);
     this.scene.add(springMesh);
+  }
+
+  createDrainArea() {
+    // 创建排水孔视觉效果
+    const drainWidth = 1.8;
+    const drainDepth = 0.8;
+
+    // 视觉排水孔（深色下沉的矩形）
+    const drainGeometry = new THREE.BoxGeometry(drainWidth, 0.2, drainDepth);
+    const drainMaterial = new THREE.MeshStandardMaterial({
+      color: 0x0a0a0a,
+      metalness: 0.1,
+      roughness: 0.9,
+      emissive: 0x000000,
+      emissiveIntensity: 1.0
+    });
+
+    this.drainMesh = new THREE.Mesh(drainGeometry, drainMaterial);
+    this.drainMesh.position.set(0, -0.25, this.length / 2 + 0.2);
+    this.drainMesh.receiveShadow = true;
+    this.scene.add(this.drainMesh);
+
+    // 添加警告条纹
+    const stripeGeometry = new THREE.BoxGeometry(drainWidth + 0.3, 0.01, 0.05);
+    const stripeMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffff00,
+      emissive: 0xffaa00,
+      emissiveIntensity: 0.5
+    });
+
+    const stripe1 = new THREE.Mesh(stripeGeometry, stripeMaterial);
+    stripe1.position.set(0, 0.01, this.length / 2 - 0.4);
+    this.scene.add(stripe1);
+
+    const stripe2 = new THREE.Mesh(stripeGeometry, stripeMaterial);
+    stripe2.position.set(0, 0.01, this.length / 2 - 0.2);
+    this.scene.add(stripe2);
+
+    // 创建物理触发区（不可见，仅用于检测）
+    const drainTriggerShape = new CANNON.Box(new CANNON.Vec3(drainWidth / 2, 0.3, drainDepth / 2));
+    this.drainTriggerBody = new CANNON.Body({
+      mass: 0,
+      shape: drainTriggerShape,
+      isTrigger: true,
+      collisionResponse: false
+    });
+    this.drainTriggerBody.position.set(0, -0.1, this.length / 2 + 0.2);
+    this.world.addBody(this.drainTriggerBody);
+
+    // 添加标记用于识别
+    this.drainTriggerBody.userData = { isDrain: true };
+  }
+
+  getDrainTriggerBody() {
+    return this.drainTriggerBody;
   }
 
   createDecorations() {

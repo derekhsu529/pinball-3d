@@ -85,7 +85,21 @@ export class Ball {
 
   // 检查球是否出界
   isOutOfBounds() {
-    return this.body.position.z > 6 || this.body.position.y < -5;
+    return this.body.position.z > 5.5 || this.body.position.y < -1;
+  }
+
+  // 检查球是否进入排水孔
+  isInDrain() {
+    const drainX = 0;
+    const drainZ = 5.2;
+    const drainWidth = 1.8;
+    const drainDepth = 0.8;
+
+    const inXRange = Math.abs(this.body.position.x - drainX) < drainWidth / 2;
+    const inZRange = Math.abs(this.body.position.z - drainZ) < drainDepth / 2;
+    const belowSurface = this.body.position.y < 0.2;
+
+    return inXRange && inZRange && belowSurface;
   }
 
   // 获取当前位置

@@ -146,6 +146,28 @@ class PinballGame {
     }
   }
 
+  showDrainEffect() {
+    // 创建视觉反馈当球进入排水孔
+    const drainMessage = document.createElement('div');
+    drainMessage.style.cssText = `
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #ff4444;
+      font-size: 48px;
+      font-weight: bold;
+      text-shadow: 0 0 10px rgba(255, 68, 68, 0.8);
+      pointer-events: none;
+      z-index: 999;
+      animation: drainFade 0.5s ease-out;
+    `;
+    drainMessage.textContent = '球已流失!';
+    document.body.appendChild(drainMessage);
+
+    setTimeout(() => drainMessage.remove(), 500);
+  }
+
   gameOver() {
     this.isGameOver = true;
 
@@ -203,9 +225,17 @@ class PinballGame {
       }
     });
 
-    // 检查弹球是否出界
-    if (this.ball.isActive && this.ball.isOutOfBounds()) {
-      this.loseBall();
+    // 检查弹球是否进入排水区或出界
+    if (this.ball.isActive) {
+      if (this.ball.isInDrain()) {
+        // 视觉反馈：显示"球已流失！"消息
+        this.showDrainEffect();
+        // 延迟 300ms 后丢失球（让视觉效果播放）
+        setTimeout(() => this.loseBall(), 300);
+        this.ball.isActive = false; // 防止重复触发
+      } else if (this.ball.isOutOfBounds()) {
+        this.loseBall();
+      }
     }
   }
 
